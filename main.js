@@ -68,6 +68,7 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   requestAnimationFrame(animate);
 }
 
+const panelWrap = document.getElementById('panel-wrap');
 const panelContainer = document.getElementById('panel');
 const listButtons = document.querySelectorAll('#list .list-btn');
 const panels = document.querySelectorAll('#panel .panel-content');
@@ -87,11 +88,13 @@ listButtons.forEach((btn) => {
     panels.forEach((panel) => {
       panel.hidden = true;
     });
+    if (panelWrap) panelWrap.classList.remove('is-open');
 
     if (!isActive) {
       btn.classList.add('is-active');
       btn.setAttribute('aria-expanded', 'true');
       targetPanel.hidden = false;
+      if (panelWrap) panelWrap.classList.add('is-open');
       if (panelContainer) panelContainer.scrollTop = 0;
     }
   });
