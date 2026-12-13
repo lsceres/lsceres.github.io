@@ -185,6 +185,28 @@ main {
     overflow-wrap: break-word;
 }
 
+.panel-content p + p {
+    margin-top: 6px;
+}
+
+.panel-content a {
+    color: rgba(229, 229, 229, 0.85);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(229, 229, 229, 0.35);
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.panel-content a:hover,
+.panel-content a:focus-visible {
+    color: #ffffff;
+    border-bottom-color: #ffffff;
+}
+
+.panel-content a:focus-visible {
+    outline: 1px solid rgba(229, 229, 229, 0.7);
+    outline-offset: 4px;
+}
+
 @media (max-width: 720px) {
     main {
         padding: max(28px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)) 24px;

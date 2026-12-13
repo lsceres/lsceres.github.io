@@ -1,12 +1,16 @@
 const canvas = document.getElementById('cnv');
 const ctx = canvas.getContext('2d');
 
-const CELL_SIZE = 20;
-const FONT_SIZE = 18;
+const BASE_CELL_SIZE = 20;
+const MIN_CELL_SIZE = 10;
+const FONT_RATIO = 18 / 20;
+const SCALE_BREAKPOINT = 720;
 const DEFAULT_COLOR = 'rgba(229, 229, 229, 0.25)';
 
 let width = 0;
 let height = 0;
+let cellSize = BASE_CELL_SIZE;
+let fontSize = Math.round(BASE_CELL_SIZE * FONT_RATIO);
 let cols = 0;
 let rows = 0;
 let currentTime = 0;
@@ -16,14 +20,18 @@ function resize() {
   width = window.innerWidth;
   height = window.innerHeight;
 
+  const scale = Math.min(1, Math.min(width, height) / SCALE_BREAKPOINT);
+  cellSize = Math.max(MIN_CELL_SIZE, Math.round(BASE_CELL_SIZE * scale));
+  fontSize = Math.round(cellSize * FONT_RATIO);
+
   canvas.width = Math.floor(width * dpr);
   canvas.height = Math.floor(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  cols = Math.ceil(width / CELL_SIZE);
-  rows = Math.ceil(height / CELL_SIZE);
+  cols = Math.ceil(width / cellSize);
+  rows = Math.ceil(height / cellSize);
 
-  ctx.font = `${FONT_SIZE}px monospace`;
+  ctx.font = `${fontSize}px monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -33,13 +41,13 @@ function resize() {
 function draw(time = 0) {
   ctx.clearRect(0, 0, width, height);
 
-  const offsetX = (width - cols * CELL_SIZE) / 2;
-  const offsetY = (height - rows * CELL_SIZE) / 2;
+  const offsetX = (width - cols * cellSize) / 2;
+  const offsetY = (height - rows * cellSize) / 2;
 
   let lastColor = '';
 
   for (let r = 0; r < rows; r++) {
-    const y = offsetY + (r + 0.5) * CELL_SIZE;
+    const y = offsetY + (r + 0.5) * cellSize;
     for (let c = 0; c < cols; c++) {
       const { char, color = DEFAULT_COLOR } = pattern(c, r, time);
       if (!char || char === ' ') continue;
@@ -49,7 +57,7 @@ function draw(time = 0) {
         lastColor = color;
       }
 
-      const x = offsetX + (c + 0.5) * CELL_SIZE;
+      const x = offsetX + (c + 0.5) * cellSize;
       ctx.fillText(char, x, y);
     }
   }
