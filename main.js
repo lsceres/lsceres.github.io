@@ -69,11 +69,75 @@ function animate(timestamp) {
   requestAnimationFrame(animate);
 }
 
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function clientToNorm(clientX, clientY) {
+  const offsetX = (width - cols * cellSize) / 2;
+  const offsetY = (height - rows * cellSize) / 2;
+  const col = (clientX - offsetX) / cellSize - 0.5;
+  const row = (clientY - offsetY) / cellSize - 0.5;
+  return {
+    x: col / Math.max(1, cols),
+    y: row / Math.max(1, rows),
+  };
+}
+
+function elementCenterToNorm(el) {
+  const rect = el.getBoundingClientRect();
+  return clientToNorm(rect.left + rect.width / 2, rect.top + rect.height / 2);
+}
+
 window.addEventListener('resize', resize);
 resize();
 
-if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+let pointerInside = false;
+
+if (!prefersReducedMotion) {
   requestAnimationFrame(animate);
+
+  window.addEventListener('pointermove', (e) => {
+    pointerInside = true;
+    const { x, y } = clientToNorm(e.clientX, e.clientY);
+    setPatternPointer(x, y, true, e.buttons > 0);
+  }, { passive: true });
+
+  window.addEventListener('pointerdown', (e) => {
+    pointerInside = true;
+    const { x, y } = clientToNorm(e.clientX, e.clientY);
+    setPatternPointer(x, y, true, true);
+
+    if (!(e.target instanceof Element && e.target.closest('.list-btn'))) {
+      triggerPatternPulse(x, y, {
+        strength: 0.55,
+        speed: 0.52,
+        width: 0.075,
+        duration: 1.8,
+        polarity: 1,
+      });
+    }
+  }, { passive: true });
+
+  window.addEventListener('pointerup', (e) => {
+    const isTouch = e.pointerType === 'touch';
+    if (isTouch) pointerInside = false;
+    const { x, y } = clientToNorm(e.clientX, e.clientY);
+    setPatternPointer(x, y, !isTouch, false);
+  }, { passive: true });
+
+  window.addEventListener('pointercancel', () => {
+    pointerInside = false;
+    setPatternPointer(null, null, false, false);
+  }, { passive: true });
+
+  document.documentElement.addEventListener('pointerleave', () => {
+    pointerInside = false;
+    setPatternPointer(null, null, false, false);
+  });
+
+  window.addEventListener('blur', () => {
+    pointerInside = false;
+    setPatternPointer(null, null, false, false);
+  });
 }
 
 const panelWrap = document.getElementById('panel-wrap');
@@ -86,7 +150,7 @@ listButtons.forEach((btn) => {
   const targetPanel = document.getElementById(targetId);
   if (!targetPanel) return;
 
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', (e) => {
     const isActive = btn.classList.contains('is-active');
 
     listButtons.forEach((other) => {
@@ -105,5 +169,33 @@ listButtons.forEach((btn) => {
       if (panelWrap) panelWrap.classList.add('is-open');
       if (panelContainer) panelContainer.scrollTop = 0;
     }
+
+    if (!prefersReducedMotion) {
+      const origin = e.detail > 0
+        ? clientToNorm(e.clientX, e.clientY)
+        : elementCenterToNorm(btn);
+
+      triggerPatternPulse(origin.x, origin.y, {
+        strength: isActive ? 0.7 : 1.0,
+        speed: isActive ? 0.48 : 0.56,
+        width: isActive ? 0.085 : 0.095,
+        duration: isActive ? 1.9 : 2.3,
+        polarity: isActive ? -1 : 1,
+      });
+    }
   });
+
+  if (!prefersReducedMotion) {
+    btn.addEventListener('focus', () => {
+      if (!btn.matches(':focus-visible')) return;
+      const { x, y } = elementCenterToNorm(btn);
+      setPatternPointer(x, y, true, false);
+    });
+
+    btn.addEventListener('blur', () => {
+      if (!pointerInside) {
+        setPatternPointer(null, null, false, false);
+      }
+    });
+  }
 });
